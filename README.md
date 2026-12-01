@@ -47,7 +47,7 @@ npm start          # 启动服务
 - 开发模式：`npm run dev`（Vite 5173 + 接口代理到 3000）。
 - 重建数据（会重置虚拟焊接日期）：`npm run prepare:data -- --force`。
 
-> 原始模型数据位于仓库内 `轻量化模型管理平台开发⭐⭐⭐⭐/`。若移到别处，用 `MODEL_SRC=/绝对路径/轻量化模型管理平台开发⭐⭐⭐⭐ npm run prepare:data` 指定。
+> 仓库不包含原始模型数据（约 19 MB：52 个 b3dm、tileset.json、`全部对象属性.csv`、`动力站焊接数据库.xlsx`）。请先把 `轻量化模型管理平台开发⭐⭐⭐⭐/` 放到与 `platform/` 同级的目录，再执行 `npm install`；若放在别处，用 `MODEL_SRC=/绝对路径/轻量化模型管理平台开发⭐⭐⭐⭐ npm run prepare:data` 指定。
 
 ## 目录结构
 
@@ -61,13 +61,14 @@ model_platform/
 │  ├─ shared/key.js              挂接键规范化（去空白、统一大写）
 │  ├─ web/src/                   前端：viewer / model / b3dm / tree / panel / ledger
 │  └─ README.md                  详细技术文档（数据挂接规则、接口、性能）
-├─ 轻量化模型管理平台开发⭐⭐⭐⭐/   原始数据（52 个 b3dm、tileset.json、CSV、焊接库 xlsx）
 └─ docs/screenshots/             界面截图
+
+轻量化模型管理平台开发⭐⭐⭐⭐/    原始模型与焊接库数据（需本地放置，不入库）
 ```
 
 ## 数据管线
 
-`npm run prepare:data` 从原始数据生成 `platform/data/`：
+`npm run prepare:data` 从本地放置的原始数据目录生成 `platform/data/`（该目录不入库）：
 
 | 产物 | 内容 |
 | --- | --- |
