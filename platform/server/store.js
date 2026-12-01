@@ -111,9 +111,18 @@ export function findWeldByComponent(cid) {
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+/** 严格校验 YYYY-MM-DD（避免 Date.parse 把 2026-02-31 顺延为 3 月 3 日） */
+function isValidDate(value) {
+  if (!DATE_RE.test(value)) return false;
+  const [year, month, day] = value.split('-').map(Number);
+  const dt = new Date(Date.UTC(2000, month - 1, day));
+  dt.setUTCFullYear(year);
+  return dt.getUTCFullYear() === year && dt.getUTCMonth() === month - 1 && dt.getUTCDate() === day;
+}
+
 export function updateWeldDate(line, no, date) {
   const value = (date ?? '').trim();
-  if (value && (!DATE_RE.test(value) || Number.isNaN(Date.parse(value)))) {
+  if (value && !isValidDate(value)) {
     const err = new Error('焊接日期格式应为 YYYY-MM-DD 或留空');
     err.status = 400;
     throw err;

@@ -5,7 +5,7 @@
   "type": "module",
   "description": "动力站管道轻量化模型管理平台（3D Tiles + 焊接进度可视化）",
   "engines": {
-    "node": ">=22.5.0"
+    "node": ">=22.13.0"
   },
   "scripts": {
     "postinstall": "node scripts/prepare-data.js",

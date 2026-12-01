@@ -339,6 +339,7 @@ main {
 .viewport {
   position: relative;
   min-width: 0;
+  overflow: hidden;
   background:
     radial-gradient(120% 90% at 50% 0%, #16273f 0%, #0a1220 46%, #050a12 100%);
 }

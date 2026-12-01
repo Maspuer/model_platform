@@ -125,7 +125,10 @@ export class Viewer {
   resize() {
     const w = this.host.clientWidth || 1;
     const h = this.host.clientHeight || 1;
-    this.renderer.setSize(w, h, false);
+    // 必须同步更新 canvas 的 style（第三个参数默认 true）：
+    // 高像素比屏幕下 drawingBuffer 是 容器×dpr，若不同步 style，canvas 会按属性像素
+    // 尺寸排布，向右溢出并盖住右侧面板。
+    this.renderer.setSize(w, h);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }
@@ -239,7 +242,7 @@ export class Viewer {
     const ids = new Float64Array(count);
     for (let i = 0; i < count; i++) ids[i] = Math.round(batchAttr.getX(i));
 
-    // 连续区间按构件分组，便于批量改色（区间基于索引缓冲）
+    // 顶点区间用于顶点色批量涂抹；索引区间用于叠加高亮（索引几何的 drawRange 以索引为单位）
     const rangesByCid = new Map();
     let start = 0;
     for (let i = 1; i <= count; i++) {
@@ -254,23 +257,55 @@ export class Viewer {
       }
     }
 
-    const record = { mesh, ids, rangesByCid, base, current, attr, componentIds };
+    const indexAttr = geometry.getIndex();
+    let indexRangesByCid = null;
+    if (indexAttr) {
+      indexRangesByCid = new Map();
+      const pushRun = (cid, s, e) => {
+        let ranges = indexRangesByCid.get(cid);
+        if (!ranges) indexRangesByCid.set(cid, (ranges = []));
+        ranges.push([s, e]);
+      };
+      const triCount = Math.floor(indexAttr.count / 3);
+      let runStart = 0;
+      let runCid = null;
+      for (let t = 0; t < triCount; t++) {
+        const vi = indexAttr.getX(t * 3);
+        const cid = componentIds[Math.round(ids[vi])] || null;
+        if (t === 0) {
+          runCid = cid;
+        } else if (cid !== runCid) {
+          if (runCid) pushRun(runCid, runStart, t * 3);
+          runCid = cid;
+          runStart = t * 3;
+        }
+      }
+      if (runCid) pushRun(runCid, runStart, triCount * 3);
+    }
+
+    const record = { mesh, ids, rangesByCid, indexRangesByCid, base, current, attr, componentIds };
     this.meshRecords.push(record);
 
-    const indexAttr = geometry.getIndex();
-    const vertexAt = indexAttr ? (k) => indexAttr.getX(k) : (k) => k;
     const tmp = new THREE.Vector3();
 
     for (const [cid, ranges] of rangesByCid) {
       let targets = this.cidPaint.get(cid);
       if (!targets) this.cidPaint.set(cid, (targets = []));
-      targets.push({ attr, current, base, ranges, geometry, mesh });
+      targets.push({
+        attr,
+        current,
+        base,
+        ranges,
+        indexRanges: indexRangesByCid?.get(cid) || [],
+        geometry,
+        mesh,
+      });
 
+      // 包围盒必须直接按顶点区间取顶点，不能把顶点下标当成索引缓冲下标
       const local = new THREE.Box3();
       for (const [s, e] of ranges) {
-        for (let k = s; k < e; k++) {
-          const vi = vertexAt(k);
-          local.expandByPoint(tmp.set(position.getX(vi), position.getY(vi), position.getZ(vi)));
+        for (let i = s; i < e; i++) {
+          local.expandByPoint(tmp.set(position.getX(i), position.getY(i), position.getZ(i)));
         }
       }
       const world = local.clone().applyMatrix4(mesh.matrixWorld);
@@ -379,7 +414,8 @@ export class Viewer {
         const position = geometry.getAttribute('position');
         if (!position) continue;
         const index = geometry.getIndex();
-        for (const [start, end] of t.ranges) {
+        const ranges = index ? t.indexRanges : t.ranges;
+        for (const [start, end] of ranges) {
           if (budget-- <= 0) return;
           const geo = new THREE.BufferGeometry();
           geo.setAttribute('position', position);

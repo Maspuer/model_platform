@@ -135,10 +135,19 @@ app.use(
 );
 
 if (fs.existsSync(DIST_DIR)) {
-  app.use(express.static(DIST_DIR, { maxAge: '1h', index: 'index.html' }));
+  app.use(
+    express.static(DIST_DIR, {
+      maxAge: '1h',
+      index: 'index.html',
+      setHeaders(res, filePath) {
+        // index.html 引用带哈希的构建产物，必须每次校验，避免发版后仍加载旧入口
+        if (filePath.endsWith('index.html')) res.setHeader('Cache-Control', 'no-cache');
+      },
+    }),
+  );
   app.get('*', (req, res, next) => {
     if (req.path.startsWith('/api')) return next();
-    res.sendFile(path.join(DIST_DIR, 'index.html'));
+    res.sendFile(path.join(DIST_DIR, 'index.html'), { headers: { 'Cache-Control': 'no-cache' } });
   });
 } else {
   app.get('/', (req, res) => {

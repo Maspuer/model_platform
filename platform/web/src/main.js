@@ -57,6 +57,10 @@ const ledger = new Ledger({
       await api.updateWeldDate(payload);
       showToast(`${payload.line} / 焊点${payload.no} 已更新`, 'ok');
       await refreshWeldState();
+      if (tree.activeId) {
+        const node = tree.nodesById.get(tree.activeId);
+        if (node) await selectNode(node, { fly: false });
+      }
     } catch (err) {
       showToast(`保存失败：${err.message}`, 'error');
     }
@@ -111,8 +115,10 @@ async function selectNode(node, { fly = false } = {}) {
     if (fly) focusGroup(node);
   }
 
-  const props = node.cid ? await api.properties(node.cid) : null;
-  const weld = node.cid ? await api.weldByComponent(node.cid) : null;
+  const [props, weld] = await Promise.all([
+    node.cid ? api.properties(node.cid) : null,
+    node.cid ? api.weldByComponent(node.cid) : null,
+  ]);
   if (token !== currentSelectionToken) return;
 
   panel.showComponent({
