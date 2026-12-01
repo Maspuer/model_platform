@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>动力站管道轻量化模型管理平台</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230ea5e9'/%3E%3Cpath d='M8 22V10h3v9h6v3H8zm9-12h8v3h-8z' fill='%23fff'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand">
+          <div class="logo">P</div>
+          <div class="brand-text">
+            <h1>动力站管道轻量化模型管理平台</h1>
+            <p>金丹项目0728 · 动力站 · <span id="data-time">轻量化模型 b3dm / 3D Tiles</span></p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button id="btn-ledger" class="btn ghost" type="button">焊接台账</button>
+          <button id="btn-sync" class="btn ghost" type="button">同步焊接数据</button>
+          <button id="btn-reset" class="btn primary" type="button">复位视图</button>
+          <div class="lan-chip" id="lan-chip" title="局域网访问地址">LAN</div>
+        </div>
+      </header>
+
+      <main>
+        <aside class="sidebar left">
+          <div class="panel-head">
+            <h2>模型结构树</h2>
+            <div class="panel-tools">
+              <button id="btn-expand" type="button" title="展开全部">＋</button>
+              <button id="btn-collapse" type="button" title="折叠全部">－</button>
+            </div>
+          </div>
+          <div class="tree-search">
+            <input id="tree-search" type="search" placeholder="搜索管线号 / 构件名称" autocomplete="off" />
+            <span id="search-count"></span>
+          </div>
+          <div id="tree" class="tree scroll"></div>
+        </aside>
+
+        <section class="viewport">
+          <div id="canvas-host"></div>
+
+          <div class="viewport-toolbar">
+            <button id="btn-zoom-in" type="button" title="放大">＋</button>
+            <button id="btn-zoom-out" type="button" title="缩小">－</button>
+            <button id="btn-frame" type="button" title="缩放至当前选择">⤢</button>
+            <button id="btn-fullscreen" type="button" title="全屏">⛶</button>
+          </div>
+
+          <div class="viewport-hint">左键旋转 · 右键平移 · 滚轮缩放 · 单击构件查看属性</div>
+
+          <div id="loading" class="loading">
+            <div class="loading-card">
+              <div class="spinner"></div>
+              <h3>正在加载轻量化模型</h3>
+              <div class="load-bar"><i id="load-bar"></i></div>
+              <p id="load-text">解析 tileset.json ...</p>
+            </div>
+          </div>
+
+          <div id="toast" class="toast"></div>
+        </section>
+
+        <aside class="sidebar right">
+          <section class="card progress-card">
+            <div class="card-head">
+              <h2>焊接进度</h2>
+              <label class="switch" title="按焊接状态着色">
+                <input type="checkbox" id="toggle-weld-color" checked />
+                <span></span>
+              </label>
+            </div>
+            <div class="progress-body">
+              <div class="ring" id="progress-ring" style="--p: 0">
+                <div class="ring-inner"><b id="stat-percent">0%</b><small>已焊接</small></div>
+              </div>
+              <div class="progress-meta">
+                <div class="progress-line"><b id="stat-welded">0</b><span>/</span><span id="stat-total">0</span><span>道焊缝</span></div>
+                <div class="legend">
+                  <span><i class="dot welded"></i>已焊接</span>
+                  <span><i class="dot unwelded"></i>未焊接</span>
+                </div>
+                <div class="progress-sub" id="progress-sub">数据库连接中 ...</div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card info-card">
+            <div class="card-head">
+              <h2 id="comp-title">构件属性</h2>
+              <span class="tag" id="comp-tag"></span>
+            </div>
+            <div class="path" id="comp-path">未选择构件</div>
+            <div class="props scroll" id="comp-props">
+              <div class="empty">点击模型构件或左侧结构树节点查看 EP3D 属性</div>
+            </div>
+          </section>
+
+          <section class="card weld-card">
+            <div class="card-head">
+              <h2>焊接信息</h2>
+              <span class="badge" id="weld-badge"></span>
+            </div>
+            <div class="weld-body" id="weld-body">
+              <div class="empty">未选择焊缝构件</div>
+            </div>
+          </section>
+        </aside>
+      </main>
+
+      <footer class="statusbar">
+        <span class="stat"><i>FPS</i><b id="stat-fps">--</b></span>
+        <span class="stat"><i>构件</i><b id="stat-components">0</b></span>
+        <span class="stat"><i>瓦片</i><b id="stat-tiles">0/0</b></span>
+        <span class="stat"><i>三角面</i><b id="stat-triangles">0</b></span>
+        <span class="stat"><i>加载耗时</i><b id="stat-loadtime">--</b></span>
+        <span class="grow"></span>
+        <span class="stat"><i>数据源</i><b id="stat-source">SQLite · welds.db</b></span>
+      </footer>
+    </div>
+
+    <dialog id="ledger-dialog" class="ledger-dialog">
+      <div class="ledger-head">
+        <h2>焊接台账</h2>
+        <div class="ledger-tools">
+          <input id="ledger-search" type="search" placeholder="搜索管线号 / 焊点编号" />
+          <select id="ledger-status">
+            <option value="all">全部状态</option>
+            <option value="welded">已焊接</option>
+            <option value="unwelded">未焊接</option>
+          </select>
+          <button id="ledger-close" class="btn ghost" type="button">关闭</button>
+        </div>
+      </div>
+      <div class="ledger-table-wrap scroll">
+        <table class="ledger-table">
+          <thead>
+            <tr>
+              <th>管线号</th>
+              <th>焊点编号</th>
+              <th>状态</th>
+              <th>焊接日期</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="ledger-body"></tbody>
+        </table>
+      </div>
+      <div class="ledger-foot">
+        <span id="ledger-count"></span>
+      </div>
+    </dialog>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

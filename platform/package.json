@@ -1,0 +1,27 @@
+{
+  "name": "pipeline-lite-platform",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "动力站管道轻量化模型管理平台（3D Tiles + 焊接进度可视化）",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "postinstall": "node scripts/prepare-data.js",
+    "prepare:data": "node scripts/prepare-data.js",
+    "dev": "concurrently -k -n API,WEB -c cyan,magenta \"node --watch server/index.js\" \"vite --config web/vite.config.js\"",
+    "build": "vite build --config web/vite.config.js",
+    "start": "node server/index.js",
+    "serve": "npm run build && node server/index.js"
+  },
+  "dependencies": {
+    "compression": "^1.7.4",
+    "express": "^4.21.2",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "vite": "^6.3.5"
+  }
+}
