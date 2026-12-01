@@ -47,7 +47,7 @@ npm start          # 启动服务
 - 开发模式：`npm run dev`（Vite 5173 + 接口代理到 3000）。
 - 重建数据（会重置虚拟焊接日期）：`npm run prepare:data -- --force`。
 
-> 仓库不包含原始模型与焊接库数据（约 19 MB：52 个 b3dm、tileset.json、`全部对象属性.csv`、`动力站焊接数据库.xlsx`）。脚本会**按顺序自动探测**：`<repo>/动力站管道模型和属性文件` → `<repo>/轻量化模型管理平台开发⭐⭐⭐⭐/动力站管道模型和属性文件` → `platform/` 内；焊接库同理（还支持与模型目录同级）。也可以精确指定：
+> 仓库包含模型与属性数据（`动力站管道模型和属性文件/`，11 MB：52 个 b3dm、tileset.json、structure.json、`全部对象属性.csv`），**不包含**焊接库 `动力站焊接数据库.xlsx`（7.2 MB，需本地放置）。脚本会**按顺序自动探测**模型目录：`<repo>/动力站管道模型和属性文件` → `<repo>/轻量化模型管理平台开发⭐⭐⭐⭐/动力站管道模型和属性文件` → `platform/` 内；焊接库同理（还支持与模型目录同级）。也可以精确指定：
 >
 > ```bash
 > MODEL_DIR=/data/动力站管道模型和属性文件 \
@@ -70,7 +70,7 @@ model_platform/
 │  ├─ web/src/                   前端：viewer / model / b3dm / tree / panel / ledger
 │  └─ README.md                  详细技术文档（数据挂接规则、接口、性能）
 ├─ docs/screenshots/             界面截图
-├─ 动力站管道模型和属性文件/       原始模型与属性（52 b3dm / tileset / structure / 属性 CSV，本地放置，不入库）
+├─ 动力站管道模型和属性文件/       原始模型与属性（52 b3dm / tileset.json / structure.json / 属性 CSV）
 └─ 轻量化模型管理平台开发⭐⭐⭐⭐/   焊接库 xlsx 与题目文档（本地放置，不入库）
 ```
 
