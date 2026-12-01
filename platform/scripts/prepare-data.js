@@ -1,9 +1,10 @@
 /**
  * 数据准备脚本
  *
- * 输入：../轻量化模型管理平台开发⭐⭐⭐⭐/
- *   ├─ 动力站管道模型和属性文件/{tileset.json, *.b3dm, structure.json, 全部对象属性.csv}
- *   └─ 动力站焊接数据库.xlsx
+ * 输入（自动探测，见下方 MODEL_DIR_CANDIDATES / XLSX_CANDIDATES）：
+ *   动力站管道模型和属性文件/{tileset.json, *.b3dm, structure.json, 全部对象属性.csv}
+ *   动力站焊接数据库.xlsx
+ * 默认放在仓库根或 轻量化模型管理平台开发⭐⭐⭐⭐/ 下，也可用 MODEL_DIR / WELD_XLSX / MODEL_SRC 指定。
  *
  * 输出：data/
  *   ├─ tiles/            模型瓦片（tileset.json + b3dm）
@@ -24,10 +25,40 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const DATA_DIR = path.join(ROOT, 'data');
 
-const SRC_DIR =
-  process.env.MODEL_SRC || path.resolve(ROOT, '..', '轻量化模型管理平台开发⭐⭐⭐⭐');
-const MODEL_DIR = path.join(SRC_DIR, '动力站管道模型和属性文件');
-const XLSX_FILE = path.join(SRC_DIR, '动力站焊接数据库.xlsx');
+const REPO_ROOT = path.resolve(ROOT, '..');
+const MODEL_DIR_NAME = '动力站管道模型和属性文件';
+const XLSX_NAME = '动力站焊接数据库.xlsx';
+
+const pickExisting = (candidates) => candidates.find((p) => p && fs.existsSync(p)) || null;
+
+/**
+ * 数据源自动探测（按优先级）：
+ *   1. MODEL_DIR / WELD_XLSX 环境变量（精确到目录 / 文件）
+ *   2. MODEL_SRC 环境变量（含“动力站管道模型和属性文件”与 xlsx 的父目录）
+ *   3. 仓库根：      <repo>/动力站管道模型和属性文件
+ *   4. 原始题目目录：<repo>/轻量化模型管理平台开发⭐⭐⭐⭐/动力站管道模型和属性文件
+ *   5. platform 目录内
+ */
+const MODEL_DIR_CANDIDATES = [
+  process.env.MODEL_DIR,
+  process.env.MODEL_SRC && path.join(process.env.MODEL_SRC, MODEL_DIR_NAME),
+  path.join(REPO_ROOT, MODEL_DIR_NAME),
+  path.join(REPO_ROOT, '轻量化模型管理平台开发⭐⭐⭐⭐', MODEL_DIR_NAME),
+  path.join(ROOT, MODEL_DIR_NAME),
+].filter(Boolean);
+
+const MODEL_DIR = pickExisting(MODEL_DIR_CANDIDATES);
+
+const XLSX_CANDIDATES = [
+  process.env.WELD_XLSX,
+  process.env.MODEL_SRC && path.join(process.env.MODEL_SRC, XLSX_NAME),
+  MODEL_DIR && path.join(path.dirname(MODEL_DIR), XLSX_NAME),
+  path.join(REPO_ROOT, XLSX_NAME),
+  path.join(REPO_ROOT, '轻量化模型管理平台开发⭐⭐⭐⭐', XLSX_NAME),
+  path.join(ROOT, XLSX_NAME),
+].filter(Boolean);
+
+const XLSX_FILE = pickExisting(XLSX_CANDIDATES);
 
 /* ---------------------------------------------------------------- 工具函数 */
 
@@ -143,11 +174,20 @@ async function main() {
     return;
   }
 
-  if (!fs.existsSync(MODEL_DIR)) {
-    console.error(`[prepare] 未找到模型目录：${MODEL_DIR}`);
-    console.error('[prepare] 可通过环境变量 MODEL_SRC 指定“轻量化模型管理平台开发”目录');
+  if (!MODEL_DIR) {
+    console.error('[prepare] 未找到“动力站管道模型和属性文件”目录，已尝试：');
+    for (const p of MODEL_DIR_CANDIDATES) console.error('   -', p);
+    console.error('[prepare] 可用 MODEL_DIR=/绝对路径/动力站管道模型和属性文件 指定');
     process.exit(1);
   }
+  if (!XLSX_FILE) {
+    console.error('[prepare] 未找到“动力站焊接数据库.xlsx”，已尝试：');
+    for (const p of XLSX_CANDIDATES) console.error('   -', p);
+    console.error('[prepare] 可用 WELD_XLSX=/绝对路径/动力站焊接数据库.xlsx 指定');
+    process.exit(1);
+  }
+  log(`模型目录: ${MODEL_DIR}`);
+  log(`焊接库:   ${XLSX_FILE}`);
 
   fs.mkdirSync(DATA_DIR, { recursive: true });
   const tilesOut = path.join(DATA_DIR, 'tiles');
@@ -381,7 +421,8 @@ async function main() {
 
   const meta = {
     generatedAt: nowIso,
-    source: SRC_DIR,
+    source: MODEL_DIR,
+    weldDb: XLSX_FILE,
     counts: {
       treeNodes,
       components: Object.keys(properties).length,
